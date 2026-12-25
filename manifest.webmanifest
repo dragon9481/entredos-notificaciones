@@ -1,1 +1,1 @@
-{"name":"À nous · Avisos","short_name":"À nous Avisos","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff","icons":[{"src":"icon.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}
+{"name":"À nous","short_name":"À nous","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#f2f2f7","theme_color":"#f2f2f7","icons":[{"src":"icon.png","sizes":"1024x1024","type":"image/png","purpose":"any"}]}
