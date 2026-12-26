@@ -5,3 +5,5 @@
 .connectionpending{color:#279d59;font-weight:600;line-height:1.4}.wrap{flex-wrap:wrap}#inviteStatus:empty,#connectionStatus:empty{display:none}#inviteStatus.error,#connectionStatus.error{color:#e5484d}.sheet .formrow button.mainbtn{padding:14px}
 
 .reminder-choice{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}.reminder-choice input[type=checkbox]{flex:0 0 auto;width:22px;height:22px;accent-color:var(--mix);margin:0}
+
+@media (prefers-reduced-motion:no-preference){.machinecap:not(.shaking):not(:disabled){animation:capsuleFloat var(--float-duration,5s) var(--float-delay,0s) ease-in-out infinite}@keyframes capsuleFloat{0%,100%{transform:translate(-50%,-50%) translate(0,0)}50%{transform:translate(-50%,-50%) translate(0.7px,-2.5px)}}}

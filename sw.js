@@ -1,5 +1,5 @@
-const CACHE="anous-shell-v3";
-const shell=["./","./index.html","./style.css?v=3","./app.js?v=3","./manifest.webmanifest","./icon.png"];
+const CACHE="anous-shell-v4";
+const shell=["./","./index.html","./style.css?v=4","./app.js?v=4","./manifest.webmanifest","./icon.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("anous-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
@@ -23,9 +23,21 @@ function calendarInfo(data){
 }
 self.addEventListener("push",event=> {
  let data={};try{data=event.data?.json()||{}}catch{}
- const test=data.kind==="test",calendar=data.kind==="calendar",id=typeof data.id==="string"&&/^[0-9a-f-]{36}$/i.test(data.id)?data.id:"event";
- const info=calendar?calendarInfo(data):null;
- const body=test?"¡Tus avisos funcionan!":calendar?info.body:"Tu pareja ha completado el cuestionario de hoy.";
- event.waitUntil(self.registration.showNotification(calendar?info.title:"À nous",{body,icon:"./icon.png",tag:test?"an-test":calendar?"an-calendar-"+id+"-"+info.offset:"entredos-checkin",data:{tab:calendar?"calendar":"today"}}));
+ const kind=data.kind,id=typeof data.id==="string"&&/^[0-9a-f-]{36}$/i.test(data.id)?data.id:"event";
+ let title,body,tab="today",tag;
+ if(kind==="calendar"||kind==="new_event"){
+  const info=calendarInfo(data);
+  title=info.title;body=kind==="new_event"?"Tu pareja ha añadido un evento · "+info.body.replace(/^Recordatorio · /,""):info.body;
+  tab="calendar";tag="an-"+kind+"-"+id+(kind==="calendar"?"-"+info.offset:"");
+ }else if(kind==="memory"){
+  title="Un nuevo recuerdo";body="Tu pareja ha añadido una cápsula a vuestra máquina.";tab="memories";tag="an-memory-"+id;
+ }else if(kind==="daily"){
+  title="Tu momento de hoy";body="Aún no has hecho tu cuestionario de hoy. ¿Cómo te has sentido?";tag="an-daily-"+(data.day||id);
+ }else if(kind==="test"){
+  title="Aviso de prueba";body="¡Tus avisos funcionan!";tag="an-test";
+ }else{
+  title="Cuestionario completado";body="Tu pareja ha completado el cuestionario de hoy.";tag="entredos-checkin";
+ }
+ event.waitUntil(self.registration.showNotification(title,{body,icon:"./icon.png",tag,data:{tab}}));
 });
-self.addEventListener("notificationclick",event=>{event.notification.close();const tab=event.notification.data?.tab==="calendar"?"calendar":"today";event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{const target=list.find(w=>w.url.startsWith(new URL("./",self.location.href).href));if(target){target.postMessage({tab});return target.focus()}return clients.openWindow("./#"+tab)}))});
+self.addEventListener("notificationclick",event=>{event.notification.close();const requested=event.notification.data?.tab,tab=["calendar","memories"].includes(requested)?requested:"today";event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{const target=list.find(w=>w.url.startsWith(new URL("./",self.location.href).href));if(target){target.postMessage({tab});return target.focus()}return clients.openWindow("./#"+tab)}))});
