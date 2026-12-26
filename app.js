@@ -32,7 +32,7 @@ function heart(size=70,a=state.snapshot.me?.color||palette[0],b=state.snapshot.p
 function label(n,t){return `<span class="iconlabel">${ic(n)}${safe(t)}</span>`}
 function main(a,t,n,disabled=false){return btn(a,ic(n)+safe(t),"mainbtn",disabled?"disabled":"")}
 function toast(t){clearTimeout(toastTimer);toastEl.textContent=t;toastEl.hidden=false;toastTimer=setTimeout(()=>toastEl.hidden=true,4200)}
-const errors={invalid_code:"El código no es válido o ha cambiado. Pide a tu pareja que copie su código actual.",already_linked:"Una de las dos personas ya tiene pareja vinculada.",invalid_invite:"La invitación ya no está disponible.",self_link:"No puedes vincularte a ti mismo/a.",profile_required:"Completa primero tu perfil.",invalid_answer:"Revisa las respuestas del cuestionario.",no_pair:"No hay una pareja vinculada.",invalid_memory:"Revisa la foto, el texto o la fecha.",memory_limit:"Has alcanzado el límite de 200 recuerdos propios.",memory_not_available:"Este recuerdo ya no está disponible.",event_conflict:"El evento cambió en el otro móvil. Cierra y vuelve a abrir para editar la versión actual.",invalid_event:"Revisa los datos del evento.",calendar_limit:"El calendario ha alcanzado el límite.",subscription_in_use:"Esta suscripción está asociada a otra cuenta. Desactiva los avisos y vuelve a activarlos.",too_many_devices:"Has alcanzado el límite de dispositivos.",test_unavailable:"Espera 30 segundos antes de repetir la prueba o activa los avisos primero."};
+const errors={invalid_code:"El código no es válido o ha cambiado. Pide a tu pareja que copie su código actual.",already_linked:"Una de las dos personas ya tiene pareja vinculada.",invalid_invite:"La invitación ya no está disponible.",self_link:"No puedes vincularte a ti mismo/a.",profile_required:"Completa primero tu perfil.",invalid_answer:"Revisa las respuestas del cuestionario.",no_pair:"No hay una pareja vinculada.",wheel_closed:"La ruleta solo se puede girar el día 1 de cada mes.",invalid_memory:"Revisa la foto, el texto o la fecha.",memory_limit:"Has alcanzado el límite de 200 recuerdos propios.",memory_not_available:"Este recuerdo ya no está disponible.",event_conflict:"El evento cambió en el otro móvil. Cierra y vuelve a abrir para editar la versión actual.",invalid_event:"Revisa los datos del evento.",calendar_limit:"El calendario ha alcanzado el límite.",subscription_in_use:"Esta suscripción está asociada a otra cuenta. Desactiva los avisos y vuelve a activarlos.",too_many_devices:"Has alcanzado el límite de dispositivos.",test_unavailable:"Espera 30 segundos antes de repetir la prueba o activa los avisos primero."};
 function persist(s){state.session=s;try{if(s)localStorage.setItem("anous.session.v1",JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token}));else localStorage.removeItem("anous.session.v1")}catch{}}
 async function request(path,body={},auth=true,retry=true){
  const generation=state.generation,session=state.session;
@@ -54,9 +54,10 @@ function notifyCreated(item){if(typeof item!=="string")return;push("activity_sen
 function disconnect(){if(socket){socket.onclose=null;socket.close();socket=null}clearInterval(heartbeat);socketPair=null}
 function reset(){state.generation++;disconnect();persist(null);Object.assign(state,{snapshot:blank(),demo:false,memories:[],events:[],revision:null,pair:null,modal:null,tab:"today",rolling:false,page:0,previous:null,busy:false,profileColor:palette[0],connectionError:false,wheelPreview:null});overlay.innerHTML="";document.body.style.overflow="";refreshPromise=null;dataPromise=null}
 async function refresh(force=false){if(state.demo||!state.session)return;if(refreshPromise){if(!force)return refreshPromise;try{await refreshPromise}catch{}if(refreshPromise)return refresh(true)}const g=state.generation;
- refreshPromise=(async()=>{const s=await rpc("ed_snapshot");if(g!==state.generation)return;
+ refreshPromise=(async()=>{const s=await rpc("ed_snapshot");if(s.partner){try{s.wheel=await rpc("an_wheel_state")}catch{s.wheel=null}}if(g!==state.generation)return;
  const old=state.snapshot; if(old.partner?.id!==s.partner?.id||old.me?.id!==s.me?.id){state.memories=[];state.revision=null;state.events=[];state.pair=null;disconnect();if(state.modal&&old.partner?.id!==s.partner?.id&&["question","event","memory","addmemory","wheel"].includes(state.modal.type)){closeSheet();toast("Vuestra conexión ha cambiado.")}}
  state.snapshot=s;state.connectionError=false;colors();if(JSON.stringify(old)!==JSON.stringify(s)&&!state.rolling)render();
+ if(state.modal?.type==="wheel"&&!state.modal.spinning){const d=state.modal,w=s.wheel;if(w&&w.month!==d.month+"-01"){closeSheet()}else if(w?.result&&!d.result){closeSheet();wheelOpen()}else if(w&&!w.available&&!w.result){closeSheet()}}
  if(state.modal?.type==="settings"&&!state.busy&&JSON.stringify([old.partner,old.incoming,old.pending,old.me?.code])!==JSON.stringify([s.partner,s.incoming,s.pending,s.me?.code]))updateConnectionSection();
  if(!state.modal&&state.tab==="calendar")await refreshCalendar();else if(!state.modal&&state.tab==="memories")await refreshMemories();
  })().finally(()=>{refreshPromise=null});return refreshPromise}
@@ -88,63 +89,70 @@ function today(){const s=state.snapshot,a=mine(),b=theirs();let partner;
  <div class="card"><h3>${label("sun","Tu momento de hoy")}</h3><h2>${a?"Tu cuestionario está hecho.":"¿Cómo estás de verdad?"}</h2><p class="sub muted">${a?"Puedes volver a tus respuestas y actualizarlas.":"Dedica un momento a ti y otro a vuestra relación."}</p>${main("question",a?"Actualizar cuestionario":"Hacer el cuestionario",a?"check":"pencil")}</div>
  <div class="card" ${b?'style="border-color:var(--b)"':""}><div class="row between"><h3>${label("heart",s.partner?.name||"Tu pareja")}</h3>${b?'<span class="badge">✓ Completado</span>':""}</div>${partner}</div>${wheelCard()}</div></section>`
 }
-// Prototype: unlimited spins until the monthly shared challenge is approved.
+// Monthly shared wheel. Server selects and locks the single result.
 const wheelPool=[
- ["sushi","🍣","you","Invita a tu pareja a sushi","Llévala a vuestro sitio de sushi favorito o sorpréndela con uno nuevo. Esta vez invitas tú."],
- ["breakfast","🥐","you","Desayuno sorpresa","Invita a tu pareja a desayunar fuera y deja que pida lo que más le apetezca."],
- ["bowling","🎳","you","Una partida de bolos","Invita a tu pareja a los bolos. Quien pierda elige el postre, pero tú organizas el plan."],
- ["arcade","🕹️","you","Una cita de recreativos","Lleva a tu pareja a unos recreativos y retaros a vuestro juego favorito."],
- ["flowers","💐","you","Flores sorpresa","Aparece con unas flores de su color favorito o un detalle que sepas que le hará ilusión."],
- ["pizza","🍕","you","Pizza y peli a su gusto","Invita a tu pareja a una pizza y deja que elija la película sin protestar."],
- ["crepes","🥞","you","Una merienda de capricho","Invítala a unos crepes, gofres o tortitas con sus toppings favoritos."],
- ["karaoke","🎤","you","Una cita de karaoke","Organiza un rato de karaoke con vuestra canción más divertida. Tú eliges el sitio."],
- ["photobooth","📷","you","Una foto de cabina","Lleva a tu pareja a un fotomatón y sorpréndela con una tira de fotos juntos."],
- ["minigolf","⛳","you","Reto de minigolf","Invita a tu pareja a una partida de minigolf y celebrad los mejores golpes."],
- ["tacos","🌮","you","Ruta de tacos","Invita a tu pareja a probar unos tacos o un sitio mexicano que no conozcáis."],
- ["sunset","🌅","you","Una sorpresa al atardecer","Lleva a tu pareja a un mirador bonito y llévale su bebida o snack favorito."],
- ["skating","⛸️","you","Cita sobre ruedas o hielo","Organiza una sesión corta de patinaje si os apetece y elegid una pista cercana."],
- ["cinema","🎬","you","Entradas de cine","Invita a tu pareja al cine y deja que escoja la película y las chuches."],
- ["museum","🪩","you","Una cita diferente","Organiza una visita a una exposición inmersiva, de luces o ilusiones ópticas."],
- ["cookies","🍪","you","Su dulce favorito","Aparece por sorpresa con unas galletas, donuts o el dulce que siempre se pide."],
- ["burger","🍔","partner","Tu pareja te invita a McDonald's","Elige tu menú favorito en McDonald's o vuestra hamburguesería favorita. Esta vez te invita tu pareja."],
- ["icecream","🍦","partner","Helado a tu elección","Tu pareja te invita a un helado con todos los sabores y toppings que te apetezcan."],
- ["bubbletea","🧋","partner","Merienda con bubble tea","Tu pareja te lleva a merendar y te invita a un bubble tea o a tu bebida favorita."],
- ["date","🎟️","partner","Una cita secreta","Tu pareja te sorprende con un plan divertido sin decirte el destino hasta que lleguéis."],
- ["snack","🍫","partner","Tu chocolate favorito","Tu pareja aparece con ese chocolate o dulce que sabe que te encanta."],
- ["aquarium","🐠","partner","Una cita en el acuario","Tu pareja organiza una visita a un acuario o a un lugar especial con animales."],
- ["gift","🎁","partner","Un detalle que te haga ilusión","Tu pareja te sorprende con ese pequeño capricho que sabe que te gustaría tener."],
- ["billiards","🎱","partner","Una partida de billar","Tu pareja te lleva a jugar al billar y te invita a una bebida."],
- ["pasta","🍝","partner","Cena italiana para ti","Tu pareja te invita a tu pasta o restaurante italiano favorito."],
- ["donuts","🍩","partner","Donuts sorpresa","Tu pareja te sorprende con una caja de tus donuts favoritos."],
- ["fair","🎠","partner","Cita de feria","Tu pareja te lleva a una feria o a unas atracciones y te invita a montar en una de ellas."],
- ["fries","🍟","partner","Antojo de patatas fritas","Tu pareja te invita a tus patatas favoritas y a la salsa que quieras."],
- ["coffee","☕","partner","Cita de cafetería","Tu pareja elige una cafetería bonita y te invita a lo que más te apetezca."],
- ["dessert","🍰","partner","Un postre especial","Tu pareja te lleva a probar una tarta o un postre que tengas ganas de probar."],
- ["escape","🔐","partner","Un reto de escape","Tu pareja organiza una partida de escape room o un juego de misterio corto que os guste."],
- ["beach","🏖️","partner","Una escapada sorpresa","Tu pareja elige un lugar cercano bonito y prepara una pequeña salida para desconectar."]
+ ["sushi","🍣","you","Sushi","Invitar a tu pareja a comer sushi en vuestro sitio favorito o sorprenderla con uno nuevo."],
+ ["breakfast","🥐","you","Desayuno sorpresa","Invitar a tu pareja a desayunar fuera y dejar que pida lo que más le apetezca."],
+ ["bowling","🎳","you","Una partida de bolos","Invitar a tu pareja a jugar a los bolos. Quien pierda elige el postre."],
+ ["arcade","🕹️","you","Una cita de recreativos","Llevar a tu pareja a unos recreativos y retaros a vuestro juego favorito."],
+ ["flowers","💐","you","Flores sorpresa","Sorprender a tu pareja con flores de su color favorito o un detalle que le haga ilusión."],
+ ["pizza","🍕","you","Pizza y peli a su gusto","Invitar a tu pareja a una pizza y dejar que elija la película."],
+ ["crepes","🥞","you","Una merienda de capricho","Invitar a tu pareja a crepes, gofres o tortitas con sus toppings favoritos."],
+ ["karaoke","🎤","you","Una cita de karaoke","Organizar un rato de karaoke con vuestra canción más divertida."],
+ ["photobooth","📷","you","Una foto de cabina","Llevar a tu pareja a un fotomatón y sorprenderla con una tira de fotos juntos."],
+ ["minigolf","⛳","you","Reto de minigolf","Invitar a tu pareja a una partida de minigolf y celebrad los mejores golpes."],
+ ["tacos","🌮","you","Ruta de tacos","Invitar a tu pareja a probar unos tacos o un sitio mexicano nuevo."],
+ ["sunset","🌅","you","Una sorpresa al atardecer","Llevar a tu pareja a un mirador bonito y llevarle su snack favorito."],
+ ["skating","⛸️","you","Cita sobre ruedas o hielo","Organizar una sesión corta de patinaje si os apetece."],
+ ["cinema","🎬","you","Entradas de cine","Invitar a tu pareja al cine y dejar que escoja la película y las chuches."],
+ ["museum","🪩","you","Una cita diferente","Organizar una visita a una exposición inmersiva, de luces o ilusiones ópticas."],
+ ["cookies","🍪","you","Su dulce favorito","Aparecer por sorpresa con unas galletas, donuts o el dulce que siempre se pide."],
+ ["burger","🍔","partner","McDonald's","Invitar a tu pareja a su menú favorito en McDonald's o vuestra hamburguesería favorita."],
+ ["icecream","🍦","partner","Helado a su elección","Invitar a tu pareja a un helado con sus sabores y toppings favoritos."],
+ ["bubbletea","🧋","partner","Merienda con bubble tea","Llevar a tu pareja a merendar e invitarla a su bebida favorita."],
+ ["date","🎟️","partner","Una cita secreta","Sorprender a tu pareja con un plan divertido sin decirle el destino hasta llegar."],
+ ["snack","🍫","partner","Su chocolate favorito","Aparecer con ese chocolate o dulce que sabes que le encanta."],
+ ["aquarium","🐠","partner","Una cita en el acuario","Organizar una visita a un acuario o a un lugar especial con animales."],
+ ["gift","🎁","partner","Un detalle que le haga ilusión","Sorprender a tu pareja con ese pequeño capricho que sabes que le gustaría tener."],
+ ["billiards","🎱","partner","Una partida de billar","Llevar a tu pareja a jugar al billar e invitarla a una bebida."],
+ ["pasta","🍝","partner","Cena italiana","Invitar a tu pareja a su pasta o restaurante italiano favorito."],
+ ["donuts","🍩","partner","Donuts sorpresa","Sorprender a tu pareja con una caja de sus donuts favoritos."],
+ ["fair","🎠","partner","Cita de feria","Llevar a tu pareja a una feria o atracciones e invitarla a montar en una de ellas."],
+ ["fries","🍟","partner","Antojo de patatas fritas","Invitar a tu pareja a sus patatas favoritas y a la salsa que quiera."],
+ ["coffee","☕","partner","Cita de cafetería","Elegir una cafetería bonita e invitar a tu pareja a lo que más le apetezca."],
+ ["dessert","🍰","partner","Un postre especial","Llevar a tu pareja a probar una tarta o postre que tenga ganas de probar."],
+ ["escape","🔐","partner","Un reto de escape","Organizar un escape room o un juego de misterio corto que os guste."],
+ ["beach","🏖️","partner","Una escapada sorpresa","Elegir un lugar cercano bonito y preparar una pequeña salida para desconectar."]
 ].map(([id,emoji,role,title,description])=>({id,emoji,role,title,description}));
 const wheelColors=["#E87E9F","#F7C66B","#76C4AE","#9DA9E9","#EFAE86","#D6A7E9","#86BEDC","#F1ADBF"];
-const wheelMonth=()=>day().slice(0,7);
-const wheelIdentity=()=>[state.snapshot.me?.id||"solo",state.snapshot.partner?.id||"solo"].sort().join(":");
-const wheelStorageKey=()=> "anous.wheel.preview.v2."+wheelIdentity()+"."+state.snapshot.me?.id+"."+wheelMonth();
-function wheelOptions(month,identity){
- let seed=2166136261;for(const c of month+"|"+identity)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
- const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
- return shuffle([...shuffle(wheelPool.filter(x=>x.role==="you")).slice(0,4),...shuffle(wheelPool.filter(x=>x.role==="partner")).slice(0,4)]);
-}
-function wheelLast(){try{const key=wheelStorageKey(),value=state.demo?state.wheelPreview?.[key]:localStorage.getItem(key);return wheelPool.find(x=>x.id===value)||null}catch{return null}}
-function wheelSave(item){const key=wheelStorageKey();if(state.demo){state.wheelPreview={...state.wheelPreview,[key]:item.id};return}try{localStorage.setItem(key,item.id)}catch{}}
+const madridDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+function wheelInfo(){return state.demo?{day:madridDay(),month:madridDay().slice(0,7)+"-01",available:false,options:[],result:null}:state.snapshot.wheel}
+function wheelItem(r){const item=wheelPool.find(x=>x.id===r?.id);return item?{...item,assignee:r.assignee}:null}
+function wheelRole(item){return item.assignee===state.snapshot.me?.id?"Te toca a ti":"Le toca a tu pareja"}
 function monthDeadline(month){const [y,m]=month.split("-").map(Number);return dateText(day(new Date(y,m,0)),{day:"numeric",month:"long"})}
-function wheelCard(){const last=wheelLast();return `<div class="card wheel-home"><div class="row"><div class="wheel-mini" aria-hidden="true"><span>♥</span></div><div class="grow"><h3>Ruleta del mes</h3><p class="small muted">Modo de prueba · giros ilimitados</p></div></div><p class="sub muted">${last?"Último reto de prueba: "+safe(last.emoji+" "+last.title):"Descubrid un reto para sorprenderos antes de que termine el mes."}</p>${btn("wheelOpen","🎡 Girar la ruleta","mainbtn")}</div>`}
-function wheelOpen(){state.modal={type:"wheel",options:wheelOptions(wheelMonth(),wheelIdentity()),month:wheelMonth(),rotation:0,spinning:false,result:null};wheelRender()}
+function wheelCard(){
+ const w=wheelInfo();if(!state.snapshot.partner||!w)return "";const last=wheelItem(w.result);
+ if(!last&&!w.available)return "";
+ return `<div class="card wheel-home"><div class="row"><div class="wheel-mini" aria-hidden="true"><span>♥</span></div><div class="grow"><h3>${last?"Vuestro reto del mes":"Ruleta del mes"}</h3><p class="small muted">${last?safe(wheelRole(last)):"Disponible hoy · Un único giro"}</p></div></div><p class="sub muted">${last?safe(last.emoji+" "+last.title):"Descubrid un reto para sorprenderos antes de que termine el mes."}</p>${last?`<p class="small muted">Hasta el ${safe(monthDeadline(w.month))}</p>`:""}${btn("wheelOpen",last?"Ver vuestro reto":"🎡 Girar la ruleta","mainbtn")}</div>`
+}
+function wheelOpen(){const w=wheelInfo();if(!w||(!w.available&&!w.result))return;const options=w.options.map(wheelItem).filter(Boolean);if(options.length!==8)return toast("No se ha podido cargar la ruleta.");const result=wheelItem(w.result),k=result?options.findIndex(x=>x.id===result.id):-1;state.modal={type:"wheel",options,month:w.month.slice(0,7),rotation:k>=0?360-(k+.5)*360/8:0,spinning:false,result,available:w.available};wheelRender();if(result)wheelReveal(state.modal,result)}
 function wheelRender(){const d=state.modal;if(d?.type!=="wheel")return;const n=d.options.length,step=360/n;
  const slices=d.options.map((x,i)=>`${wheelColors[i]} ${i*step}deg ${(i+1)*step}deg`).join(",");
  const emojis=d.options.map((x,i)=>{const a=(i+.5)*2*Math.PI/n;return `<span class="wheel-emoji" style="left:${50+32*Math.sin(a)}%;top:${50-32*Math.cos(a)}%">${x.emoji}</span>`}).join("");
- sheet("Ruleta del mes",`<div class="wheel-intro"><h1>Vuestro reto de ${safe(dateText(d.month+"-01",{month:"long"}))}</h1><p class="muted sub">Dejad que la suerte elija una sorpresa para este mes.</p></div><div class="wheel-stage"><div class="wheel-pointer" aria-hidden="true"></div><div id="wheelDisc" class="wheel-disc" role="img" aria-label="Ruleta con ocho opciones ilustradas" style="--wheel-slices:conic-gradient(${slices});transform:rotate(${d.rotation}deg)">${emojis}<div class="wheel-hub" aria-hidden="true">♥</div></div><div class="wheel-result" id="wheelResult" hidden></div></div><p class="wheel-deadline muted small center">Hasta el ${safe(monthDeadline(d.month))} · Modo de prueba</p>${btn("wheelSpin","Girar la ruleta","mainbtn",'id="wheelSpin"')}`,"Cerrar");
+ sheet("Ruleta del mes",`<div class="wheel-intro"><h1>Vuestro reto de ${safe(dateText(d.month+"-01",{month:"long"}))}</h1><p class="muted sub">${d.result?"El reto que os ha tocado este mes.":"Dejad que la suerte elija una sorpresa para este mes."}</p></div><div class="wheel-stage"><div class="wheel-pointer" aria-hidden="true"></div><div id="wheelDisc" class="wheel-disc" role="img" aria-label="Ruleta con ocho opciones ilustradas" style="--wheel-slices:conic-gradient(${slices});transform:rotate(${d.rotation}deg)">${emojis}<div class="wheel-hub" aria-hidden="true">♥</div></div><div class="wheel-result" id="wheelResult" hidden></div></div><p class="wheel-deadline muted small center">Hasta el ${safe(monthDeadline(d.month))} · Un giro al mes</p>${btn("wheelSpin","Girar la ruleta","mainbtn",'id="wheelSpin"'+(d.available?"":" disabled"))}`,"Cerrar");
 }
-function wheelReveal(d,item){if(state.modal!==d)return;d.result=item;d.spinning=false;wheelSave(item);const box=document.querySelector("#wheelResult"),disc=document.querySelector("#wheelDisc"),b=document.querySelector("#wheelSpin");if(!box||!disc||!b)return;disc.classList.add("wheel-finished");box.hidden=false;box.innerHTML=`<div class="wheel-prize" role="status" aria-live="polite"><div class="wheel-confetti" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="--angle:${i*30}deg;--confetti:${wheelColors[i%8]}"></i>`).join("")}</div><div class="wheel-prize-emoji">${item.emoji}</div><span class="wheel-role">${({you:"Te toca a ti",partner:"Le toca a tu pareja"})[item.role]}</span><h2>${safe(item.title)}</h2><p class="sub">${safe(item.description)}</p></div>`;b.disabled=false;b.textContent="Volver a girar"}
-async function wheelSpin(){const d=state.modal;if(d?.type!=="wheel"||d.spinning)return;const disc=document.querySelector("#wheelDisc"),box=document.querySelector("#wheelResult"),b=document.querySelector("#wheelSpin");if(!disc||!box||!b)return;d.spinning=true;d.result=null;b.disabled=true;b.textContent="Girando…";box.hidden=true;disc.classList.remove("wheel-finished");const n=d.options.length,k=Math.floor(Math.random()*n),step=360/n,target=(360-(k+.5)*step+(Math.random()-.5)*step*.52)%360,delta=(target-(d.rotation%360)+360)%360;d.rotation+=360*6+delta;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;disc.style.transitionDuration=reduced?"0ms":"4.6s";disc.style.transform=`rotate(${d.rotation}deg)`;await new Promise(r=>setTimeout(r,reduced?40:4850));if(state.modal===d)wheelReveal(d,d.options[k])}
+function wheelReveal(d,item){if(state.modal!==d)return;d.result=item;d.spinning=false;d.available=false;const box=document.querySelector("#wheelResult"),disc=document.querySelector("#wheelDisc"),b=document.querySelector("#wheelSpin");if(!box||!disc||!b)return;disc.classList.add("wheel-finished");box.hidden=false;box.innerHTML=`<div class="wheel-prize" role="status" aria-live="polite"><div class="wheel-confetti" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="--angle:${i*30}deg;--confetti:${wheelColors[i%8]}"></i>`).join("")}</div><div class="wheel-prize-emoji">${item.emoji}</div><span class="wheel-role">${safe(wheelRole(item))}</span><h2>${safe(item.title)}</h2><p class="sub">${safe(item.description)}</p></div>`;b.disabled=true;b.textContent="✓ Reto del mes asignado"}
+async function wheelSpin(){
+ const d=state.modal;if(d?.type!=="wheel"||d.spinning||!d.available||state.demo)return;
+ const disc=document.querySelector("#wheelDisc"),box=document.querySelector("#wheelResult"),b=document.querySelector("#wheelSpin");if(!disc||!box||!b)return;
+ d.spinning=true;b.disabled=true;b.textContent="Girando…";box.hidden=true;
+ try{
+  const w=await rpc("an_wheel_spin",{p_month:d.month+"-01"}),item=wheelItem(w.result);if(state.modal!==d)return;
+  state.snapshot.wheel=w;render();const k=d.options.findIndex(x=>x.id===item?.id);if(k<0)throw Error("No se ha podido cargar el resultado.");
+  const n=d.options.length,step=360/n,target=(360-(k+.5)*step+(Math.random()-.5)*step*.52)%360,delta=(target-(d.rotation%360)+360)%360;d.rotation+=360*6+delta;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;disc.style.transitionDuration=reduced?"0ms":"4.6s";disc.style.transform=`rotate(${d.rotation}deg)`;
+  await new Promise(r=>setTimeout(r,reduced?40:4850));if(state.modal===d)wheelReveal(d,item);
+ }catch(e){if(state.modal===d){d.spinning=false;d.available=false;b.textContent="Comprobando…";toast(e.message);try{const w=await rpc("an_wheel_state");if(state.modal===d){state.snapshot.wheel=w;closeSheet();wheelOpen()}}catch{if(state.modal===d)closeSheet()}}}
+}
 function trends(){const s=state.snapshot,n=state.range,keys=Array.from({length:n},(_,i)=>shift(i-n+1)),map=new Map(s.entries.map(e=>[e.owner+"/"+e.day,e])),set=keys.map(k=>{const a=map.get(s.me.id+"/"+k)?.scores[state.indicator],b=map.get(s.partner?.id+"/"+k)?.scores[state.indicator];return [a,b,a!=null&&b!=null?(a+b)/2:null]});const x=i=>30+(i/Math.max(1,n-1))*290,y=v=>214-(v-1)/9*190;let chart="";
  if(set.some(row=>row.some(v=>v!=null))){let paths="";for(let j=0;j<3;j++){let path="",open=false;set.forEach((v,i)=>{if(v[j]==null){open=false;return}path+=(open?"L":"M")+x(i).toFixed(2)+" "+y(v[j]).toFixed(2)+" ";open=true});const c=["var(--a)","var(--b)","var(--mix)"][j];paths+=`<path d="${path}" fill="none" stroke="${c}" stroke-width="${j===2?3.5:2}" stroke-dasharray="${j===2?"5 4":j===1?"2 3":""}"/>`+set.map((v,i)=>v[j]==null?"":`<circle cx="${x(i)}" cy="${y(v[j])}" r="${j===2?2.8:2}" fill="${c}"/>`).join("")}chart=`<svg class="chart" viewBox="0 0 340 248" aria-label="Gráfico de evolución del 1 al 10">${[1,3,5,7,10].map(v=>`<line x1="30" x2="320" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="23" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("")}${paths}${[0,Math.floor((n-1)/2),n-1].map((i,j)=>`<text x="${x(i)}" y="239" text-anchor="${j===0?"start":j===2?"end":"middle"}">${safe(dateText(keys[i],{day:"numeric",month:"short"}))}</text>`).join("")}</svg>`}
  else chart=`<div class="center col" style="padding:55px 10px">${ic("chart",48)}<h2>Aún no hay registros</h2><p class="muted sub">Completad el cuestionario para empezar.</p></div>`;
@@ -180,7 +188,7 @@ function normalizeCode(raw){const c=raw.trim().replace(/[​-‍﻿­]/g,"").rep
 function settingsRender(){const s=state.snapshot,d=state.modal;if(!d||d.type!=="settings")return;
  sheet("Ajustes",`<p class="formtitle">Mi perfil</p><form id="settingsProfile" class="formgroup"><div class="formrow"><div class="row">${heart(64,d.color,s.partner?.color||palette[1])}<input name="name" value="${safe(s.me.name)}" maxlength="60" required></div>${swatches(d.color)}</div><div class="formrow"><button type="submit" class="plain" style="text-align:left">Guardar perfil</button></div></form>
  <p class="formtitle">Vuestra conexión</p><div class="formgroup" id="connectionGroup">${connectionMarkup()}</div>
- <p class="formtitle">Notificaciones</p><div class="formgroup"><div class="formrow"><div class="row">${ic("bell")}<strong>Avisos de À nous</strong></div><p id="pushStatus" class="small muted">Comprobando permisos…</p>${!standalone()?'<p class="small muted">En iPhone, abre À nous en Safari y pulsa Compartir → Añadir a pantalla de inicio. Después abre el icono de À nous y activa los avisos aquí.</p>':""}${btn("enablePush","Activar avisos","mainbtn",state.demo?"disabled":"")}${btn("testPush","Enviar aviso de prueba","secondarybtn",state.demo?"disabled":"disabled")+btn("disablePush","Desactivar avisos en este dispositivo","plain",state.demo?"disabled":"")}<p class="small muted">Recibirás avisos cuando tu pareja complete el cuestionario, añada un recuerdo o un evento, y los recordatorios del calendario. Si aún no has completado tu cuestionario, te avisaremos a las 18:30 (hora local).</p></div></div>
+ <p class="formtitle">Notificaciones</p><div class="formgroup"><div class="formrow"><div class="row">${ic("bell")}<strong>Avisos de À nous</strong></div><p id="pushStatus" class="small muted">Comprobando permisos…</p>${!standalone()?'<p class="small muted">En iPhone, abre À nous en Safari y pulsa Compartir → Añadir a pantalla de inicio. Después abre el icono de À nous y activa los avisos aquí.</p>':""}${btn("enablePush","Activar avisos","mainbtn",state.demo?"disabled":"")}${btn("testPush","Enviar aviso de prueba","secondarybtn",state.demo?"disabled":"disabled")+btn("disablePush","Desactivar avisos en este dispositivo","plain",state.demo?"disabled":"")}<p class="small muted">Recibirás avisos cuando tu pareja complete el cuestionario, añada un recuerdo o un evento, y los recordatorios del calendario. El día 1 de cada mes te avisaremos si vuestra ruleta está disponible. Si aún no has completado tu cuestionario, te avisaremos a las 18:30 (hora local).</p></div></div>
  <p class="formtitle">Cuenta</p><div class="formgroup"><div class="formrow">${btn("signout",state.demo?"Salir de la demo":"Cerrar sesión","plain danger")}</div></div><div class="error" data-error></div>`,"Cerrar",btn("close","Listo"))
 }
 function localDateTime(date){return day(date)+"T"+String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0")}

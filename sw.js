@@ -1,5 +1,5 @@
-const CACHE="anous-shell-v7";
-const shell=["./","./index.html","./style.css?v=7","./app.js?v=7","./manifest.webmanifest","./icon.png"];
+const CACHE="anous-shell-v8";
+const shell=["./","./index.html","./style.css?v=8","./app.js?v=8","./manifest.webmanifest","./icon.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("anous-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
@@ -33,6 +33,8 @@ self.addEventListener("push",event=> {
   title="Un nuevo recuerdo";body="Tu pareja ha añadido una cápsula a vuestra máquina.";tab="memories";tag="an-memory-"+id;
  }else if(kind==="daily"){
   title="Tu momento de hoy";body="Aún no has hecho tu cuestionario de hoy. ¿Cómo te has sentido?";tag="an-daily-"+(data.day||id);
+ }else if(kind==="wheel"){
+  title="¡Ya está disponible la ruleta del mes!";body="Giradla hoy y descubrid vuestro nuevo reto de pareja.";tag="an-wheel-"+(data.day||id);
  }else if(kind==="test"){
   title="Aviso de prueba";body="¡Tus avisos funcionan!";tag="an-test";
  }else{
