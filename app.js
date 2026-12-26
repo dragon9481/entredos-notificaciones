@@ -90,40 +90,48 @@ function today(){const s=state.snapshot,a=mine(),b=theirs();let partner;
 }
 // Prototype: unlimited spins until the monthly shared challenge is approved.
 const wheelPool=[
- ["sushi","🍣","you","Invita a tu pareja a comer sushi","Elegid un sitio que os guste o preparadlo juntos en casa. Esta vez, invitas tú."],
- ["breakfast","🥐","you","Desayuno sorpresa","Prepara o invita a tu pareja a un desayuno especial, con algo que le encante."],
- ["letter","💌","you","Una carta de amor","Escribe a tu pareja una carta a mano con tres cosas que te gustan de vuestra relación."],
- ["movie","🍿","you","Noche de cine a su elección","Tu pareja elige la película y tú preparas el plan y las palomitas."],
- ["flowers","💐","you","Un pequeño detalle","Sorprende a tu pareja con flores o un detalle pensado para ella."],
- ["cook","🍝","you","Cena hecha por ti","Prepara una cena que le guste a tu pareja y compartidla sin prisas."],
- ["playlist","🎵","you","Una playlist para los dos","Hazle una lista de canciones que te recuerden a vuestra historia."],
- ["massage","🫶","you","Un rato de mimos","Ofrece un masaje relajante o un momento de cuidados, si a tu pareja le apetece."],
- ["burger","🍔","partner","Tu pareja te invita a comer","Esta vez tu pareja elige y te invita a McDonald's o a vuestra hamburguesería favorita."],
- ["icecream","🍦","partner","Helado a tu elección","Tu pareja te invita a un helado del sabor que tú quieras."],
- ["coffee","☕","partner","Un café o chocolate calentito","Tu pareja organiza una merienda para vosotros y tú eliges el lugar."],
- ["date","🎟️","partner","Una cita sorpresa para ti","Tu pareja prepara un plan que sabe que te gustará, adaptado a vuestro presupuesto."],
- ["snack","🍫","partner","Tu capricho favorito","Tu pareja te sorprende con un dulce o snack que te guste."],
- ["picnic","🧺","partner","Un picnic preparado para ti","Tu pareja prepara un pequeño picnic para compartir, aunque sea en casa."],
- ["gift","🎁","partner","Un detalle que te represente","Tu pareja te prepara un detalle simbólico, hecho a mano o comprado si le apetece."],
- ["game","🎮","partner","Una tarde a tu gusto","Tú eliges el juego o actividad y tu pareja organiza un rato para compartirlo."],
- ["sunset","🌅","both","Ver el atardecer juntos","Buscad un lugar bonito y disfrutad de un atardecer sin mirar el móvil."],
- ["photo","📸","both","Crear un nuevo recuerdo","Haced una foto de un momento especial y guardadla en vuestra máquina de recuerdos."],
- ["walk","🌿","both","Un paseo diferente","Explorad un lugar cercano que no conozcáis, a vuestro ritmo."],
- ["dance","💃","both","Bailad vuestra canción","Poned vuestra canción y bailad juntos, aunque solo sea unos minutos."],
- ["stars","🌙","both","Una noche bajo las estrellas","Buscad una noche despejada y compartid un momento tranquilo mirando el cielo."],
- ["paint","🎨","both","Crear algo juntos","Dibujad, pintad o haced una manualidad juntos, sin importar el resultado."],
- ["puzzle","🧩","both","Un reto en equipo","Haced un puzle, juego de mesa o reto divertido colaborando."],
- ["talk","🕯️","both","Una noche sin pantallas","Reservad un rato para hablar, escucharos y compartir cómo os sentís."]
+ ["sushi","🍣","you","Invita a tu pareja a sushi","Llévala a vuestro sitio de sushi favorito o sorpréndela con uno nuevo. Esta vez invitas tú."],
+ ["breakfast","🥐","you","Desayuno sorpresa","Invita a tu pareja a desayunar fuera y deja que pida lo que más le apetezca."],
+ ["bowling","🎳","you","Una partida de bolos","Invita a tu pareja a los bolos. Quien pierda elige el postre, pero tú organizas el plan."],
+ ["arcade","🕹️","you","Una cita de recreativos","Lleva a tu pareja a unos recreativos y retaros a vuestro juego favorito."],
+ ["flowers","💐","you","Flores sorpresa","Aparece con unas flores de su color favorito o un detalle que sepas que le hará ilusión."],
+ ["pizza","🍕","you","Pizza y peli a su gusto","Invita a tu pareja a una pizza y deja que elija la película sin protestar."],
+ ["crepes","🥞","you","Una merienda de capricho","Invítala a unos crepes, gofres o tortitas con sus toppings favoritos."],
+ ["karaoke","🎤","you","Una cita de karaoke","Organiza un rato de karaoke con vuestra canción más divertida. Tú eliges el sitio."],
+ ["photobooth","📷","you","Una foto de cabina","Lleva a tu pareja a un fotomatón y sorpréndela con una tira de fotos juntos."],
+ ["minigolf","⛳","you","Reto de minigolf","Invita a tu pareja a una partida de minigolf y celebrad los mejores golpes."],
+ ["tacos","🌮","you","Ruta de tacos","Invita a tu pareja a probar unos tacos o un sitio mexicano que no conozcáis."],
+ ["sunset","🌅","you","Una sorpresa al atardecer","Lleva a tu pareja a un mirador bonito y llévale su bebida o snack favorito."],
+ ["skating","⛸️","you","Cita sobre ruedas o hielo","Organiza una sesión corta de patinaje si os apetece y elegid una pista cercana."],
+ ["cinema","🎬","you","Entradas de cine","Invita a tu pareja al cine y deja que escoja la película y las chuches."],
+ ["museum","🪩","you","Una cita diferente","Organiza una visita a una exposición inmersiva, de luces o ilusiones ópticas."],
+ ["cookies","🍪","you","Su dulce favorito","Aparece por sorpresa con unas galletas, donuts o el dulce que siempre se pide."],
+ ["burger","🍔","partner","Tu pareja te invita a McDonald's","Elige tu menú favorito en McDonald's o vuestra hamburguesería favorita. Esta vez te invita tu pareja."],
+ ["icecream","🍦","partner","Helado a tu elección","Tu pareja te invita a un helado con todos los sabores y toppings que te apetezcan."],
+ ["bubbletea","🧋","partner","Merienda con bubble tea","Tu pareja te lleva a merendar y te invita a un bubble tea o a tu bebida favorita."],
+ ["date","🎟️","partner","Una cita secreta","Tu pareja te sorprende con un plan divertido sin decirte el destino hasta que lleguéis."],
+ ["snack","🍫","partner","Tu chocolate favorito","Tu pareja aparece con ese chocolate o dulce que sabe que te encanta."],
+ ["aquarium","🐠","partner","Una cita en el acuario","Tu pareja organiza una visita a un acuario o a un lugar especial con animales."],
+ ["gift","🎁","partner","Un detalle que te haga ilusión","Tu pareja te sorprende con ese pequeño capricho que sabe que te gustaría tener."],
+ ["billiards","🎱","partner","Una partida de billar","Tu pareja te lleva a jugar al billar y te invita a una bebida."],
+ ["pasta","🍝","partner","Cena italiana para ti","Tu pareja te invita a tu pasta o restaurante italiano favorito."],
+ ["donuts","🍩","partner","Donuts sorpresa","Tu pareja te sorprende con una caja de tus donuts favoritos."],
+ ["fair","🎠","partner","Cita de feria","Tu pareja te lleva a una feria o a unas atracciones y te invita a montar en una de ellas."],
+ ["fries","🍟","partner","Antojo de patatas fritas","Tu pareja te invita a tus patatas favoritas y a la salsa que quieras."],
+ ["coffee","☕","partner","Cita de cafetería","Tu pareja elige una cafetería bonita y te invita a lo que más te apetezca."],
+ ["dessert","🍰","partner","Un postre especial","Tu pareja te lleva a probar una tarta o un postre que tengas ganas de probar."],
+ ["escape","🔐","partner","Un reto de escape","Tu pareja organiza una partida de escape room o un juego de misterio corto que os guste."],
+ ["beach","🏖️","partner","Una escapada sorpresa","Tu pareja elige un lugar cercano bonito y prepara una pequeña salida para desconectar."]
 ].map(([id,emoji,role,title,description])=>({id,emoji,role,title,description}));
 const wheelColors=["#E87E9F","#F7C66B","#76C4AE","#9DA9E9","#EFAE86","#D6A7E9","#86BEDC","#F1ADBF"];
 const wheelMonth=()=>day().slice(0,7);
 const wheelIdentity=()=>[state.snapshot.me?.id||"solo",state.snapshot.partner?.id||"solo"].sort().join(":");
-const wheelStorageKey=()=> "anous.wheel.preview."+wheelIdentity()+"."+state.snapshot.me?.id+"."+wheelMonth();
+const wheelStorageKey=()=> "anous.wheel.preview.v2."+wheelIdentity()+"."+state.snapshot.me?.id+"."+wheelMonth();
 function wheelOptions(month,identity){
  let seed=2166136261;for(const c of month+"|"+identity)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
- return shuffle([ ...shuffle(wheelPool.filter(x=>x.role==="you")).slice(0,3),...shuffle(wheelPool.filter(x=>x.role==="partner")).slice(0,3),...shuffle(wheelPool.filter(x=>x.role==="both")).slice(0,2)]);
+ return shuffle([...shuffle(wheelPool.filter(x=>x.role==="you")).slice(0,4),...shuffle(wheelPool.filter(x=>x.role==="partner")).slice(0,4)]);
 }
 function wheelLast(){try{const key=wheelStorageKey(),value=state.demo?state.wheelPreview?.[key]:localStorage.getItem(key);return wheelPool.find(x=>x.id===value)||null}catch{return null}}
 function wheelSave(item){const key=wheelStorageKey();if(state.demo){state.wheelPreview={...state.wheelPreview,[key]:item.id};return}try{localStorage.setItem(key,item.id)}catch{}}
@@ -135,7 +143,7 @@ function wheelRender(){const d=state.modal;if(d?.type!=="wheel")return;const n=d
  const emojis=d.options.map((x,i)=>{const a=(i+.5)*2*Math.PI/n;return `<span class="wheel-emoji" style="left:${50+32*Math.sin(a)}%;top:${50-32*Math.cos(a)}%">${x.emoji}</span>`}).join("");
  sheet("Ruleta del mes",`<div class="wheel-intro"><h1>Vuestro reto de ${safe(dateText(d.month+"-01",{month:"long"}))}</h1><p class="muted sub">Dejad que la suerte elija una sorpresa para este mes.</p></div><div class="wheel-stage"><div class="wheel-pointer" aria-hidden="true"></div><div id="wheelDisc" class="wheel-disc" role="img" aria-label="Ruleta con ocho opciones ilustradas" style="--wheel-slices:conic-gradient(${slices});transform:rotate(${d.rotation}deg)">${emojis}<div class="wheel-hub" aria-hidden="true">♥</div></div><div class="wheel-result" id="wheelResult" hidden></div></div><p class="wheel-deadline muted small center">Hasta el ${safe(monthDeadline(d.month))} · Modo de prueba</p>${btn("wheelSpin","Girar la ruleta","mainbtn",'id="wheelSpin"')}`,"Cerrar");
 }
-function wheelReveal(d,item){if(state.modal!==d)return;d.result=item;d.spinning=false;wheelSave(item);const box=document.querySelector("#wheelResult"),disc=document.querySelector("#wheelDisc"),b=document.querySelector("#wheelSpin");if(!box||!disc||!b)return;disc.classList.add("wheel-finished");box.hidden=false;box.innerHTML=`<div class="wheel-prize" role="status" aria-live="polite"><div class="wheel-confetti" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="--angle:${i*30}deg;--confetti:${wheelColors[i%8]}"></i>`).join("")}</div><div class="wheel-prize-emoji">${item.emoji}</div><span class="wheel-role">${({you:"Te toca a ti",partner:"Le toca a tu pareja",both:"Os toca a los dos"})[item.role]}</span><h2>${safe(item.title)}</h2><p class="sub">${safe(item.description)}</p></div>`;b.disabled=false;b.textContent="Volver a girar"}
+function wheelReveal(d,item){if(state.modal!==d)return;d.result=item;d.spinning=false;wheelSave(item);const box=document.querySelector("#wheelResult"),disc=document.querySelector("#wheelDisc"),b=document.querySelector("#wheelSpin");if(!box||!disc||!b)return;disc.classList.add("wheel-finished");box.hidden=false;box.innerHTML=`<div class="wheel-prize" role="status" aria-live="polite"><div class="wheel-confetti" aria-hidden="true">${Array.from({length:12},(_,i)=>`<i style="--angle:${i*30}deg;--confetti:${wheelColors[i%8]}"></i>`).join("")}</div><div class="wheel-prize-emoji">${item.emoji}</div><span class="wheel-role">${({you:"Te toca a ti",partner:"Le toca a tu pareja"})[item.role]}</span><h2>${safe(item.title)}</h2><p class="sub">${safe(item.description)}</p></div>`;b.disabled=false;b.textContent="Volver a girar"}
 async function wheelSpin(){const d=state.modal;if(d?.type!=="wheel"||d.spinning)return;const disc=document.querySelector("#wheelDisc"),box=document.querySelector("#wheelResult"),b=document.querySelector("#wheelSpin");if(!disc||!box||!b)return;d.spinning=true;d.result=null;b.disabled=true;b.textContent="Girando…";box.hidden=true;disc.classList.remove("wheel-finished");const n=d.options.length,k=Math.floor(Math.random()*n),step=360/n,target=(360-(k+.5)*step+(Math.random()-.5)*step*.52)%360,delta=(target-(d.rotation%360)+360)%360;d.rotation+=360*6+delta;const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;disc.style.transitionDuration=reduced?"0ms":"4.6s";disc.style.transform=`rotate(${d.rotation}deg)`;await new Promise(r=>setTimeout(r,reduced?40:4850));if(state.modal===d)wheelReveal(d,d.options[k])}
 function trends(){const s=state.snapshot,n=state.range,keys=Array.from({length:n},(_,i)=>shift(i-n+1)),map=new Map(s.entries.map(e=>[e.owner+"/"+e.day,e])),set=keys.map(k=>{const a=map.get(s.me.id+"/"+k)?.scores[state.indicator],b=map.get(s.partner?.id+"/"+k)?.scores[state.indicator];return [a,b,a!=null&&b!=null?(a+b)/2:null]});const x=i=>30+(i/Math.max(1,n-1))*290,y=v=>214-(v-1)/9*190;let chart="";
  if(set.some(row=>row.some(v=>v!=null))){let paths="";for(let j=0;j<3;j++){let path="",open=false;set.forEach((v,i)=>{if(v[j]==null){open=false;return}path+=(open?"L":"M")+x(i).toFixed(2)+" "+y(v[j]).toFixed(2)+" ";open=true});const c=["var(--a)","var(--b)","var(--mix)"][j];paths+=`<path d="${path}" fill="none" stroke="${c}" stroke-width="${j===2?3.5:2}" stroke-dasharray="${j===2?"5 4":j===1?"2 3":""}"/>`+set.map((v,i)=>v[j]==null?"":`<circle cx="${x(i)}" cy="${y(v[j])}" r="${j===2?2.8:2}" fill="${c}"/>`).join("")}chart=`<svg class="chart" viewBox="0 0 340 248" aria-label="Gráfico de evolución del 1 al 10">${[1,3,5,7,10].map(v=>`<line x1="30" x2="320" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="23" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("")}${paths}${[0,Math.floor((n-1)/2),n-1].map((i,j)=>`<text x="${x(i)}" y="239" text-anchor="${j===0?"start":j===2?"end":"middle"}">${safe(dateText(keys[i],{day:"numeric",month:"short"}))}</text>`).join("")}</svg>`}
