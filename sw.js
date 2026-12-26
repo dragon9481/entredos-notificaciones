@@ -1,5 +1,5 @@
-const CACHE="anous-shell-v4";
-const shell=["./","./index.html","./style.css?v=4","./app.js?v=4","./manifest.webmanifest","./icon.png"];
+const CACHE="anous-shell-v5";
+const shell=["./","./index.html","./style.css?v=5","./app.js?v=5","./manifest.webmanifest","./icon.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("anous-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
@@ -27,7 +27,7 @@ self.addEventListener("push",event=> {
  let title,body,tab="today",tag;
  if(kind==="calendar"||kind==="new_event"){
   const info=calendarInfo(data);
-  title=info.title;body=kind==="new_event"?"Tu pareja ha añadido un evento · "+info.body.replace(/^Recordatorio · /,""):info.body;
+  title=kind==="new_event"?"Nuevo evento en el calendario":info.title;body=kind==="new_event"?info.title+" · "+info.body.replace(/^Recordatorio · /,""):info.body;
   tab="calendar";tag="an-"+kind+"-"+id+(kind==="calendar"?"-"+info.offset:"");
  }else if(kind==="memory"){
   title="Un nuevo recuerdo";body="Tu pareja ha añadido una cápsula a vuestra máquina.";tab="memories";tag="an-memory-"+id;
