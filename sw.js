@@ -1,5 +1,5 @@
-const CACHE="anous-shell-v10";
-const shell=["./","./index.html","./style.css?v=10","./app.js?v=10","./manifest.webmanifest","./icon.png"];
+const CACHE="anous-shell-v11";
+const shell=["./","./index.html","./style.css?v=11","./app.js?v=11","./manifest.webmanifest","./icon.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("anous-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
@@ -12,7 +12,7 @@ self.addEventListener("fetch",event=>{
 });
 function calendarInfo(data){
  const start=new Date(data.starts_at),end=new Date(data.ends_at),offset=Number(data.offset_minutes);
- const label=({0:"Ahora",5:"En 5 minutos",15:"En 15 minutos",30:"En 30 minutos",60:"En 1 hora",120:"En 2 horas",1440:"1 día antes",10080:"1 semana antes"})[offset]||"Recordatorio";
+ const label=({0:"Ahora",5:"En 5 minutos",15:"En 15 minutos",30:"En 30 minutos",60:"En 1 hora",120:"En 2 horas",1440:"1 día antes",10080:"1 semana antes"})[offset]||(offset<0?"Alerta personalizada":"Recordatorio");
  const dateFmt=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const timeFmt=new Intl.DateTimeFormat("es-ES",{hour:"2-digit",minute:"2-digit"});
  const allDayDate=/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.day||"")?new Date(data.day+"T12:00:00"):start;
