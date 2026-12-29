@@ -12,14 +12,16 @@ const reminderText=e=>[...reminders.filter(([v])=>eventReminders(e).includes(v))
 const eventColor=e=>e.shared_event?"var(--mix)":e.owner===state.snapshot.me?.id?"var(--a)":"var(--b)";
 function customAlertRows(e){return customAlerts(e).map(t=>customAlertRow(localDateTime(new Date(t)))).join("")}
 function customAlertRow(value=""){return `<div class="formrow custom-alert-row"><label>Fecha y hora del aviso<input name="custom_alert" type="datetime-local" value="${safe(value)}" required></label>${btn("removeCustomAlert","Eliminar aviso","plain danger")}</div>`}
-// Mechanical sound effects are synthesized locally; no external audio or downloads.
+// The roulette retains its original synthesized ticks.
 let soundContext=null, soundBuffer=null;
 function unlockSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!soundContext)soundContext=new AC();if(soundContext.state==="suspended")soundContext.resume().catch(()=>{});if(!soundBuffer){soundBuffer=soundContext.createBuffer(1,Math.floor(soundContext.sampleRate*.11),soundContext.sampleRate);const data=soundBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1}}catch{}}
 function impact(time,kind="tick",gain=1){try{const ctx=soundContext;if(!ctx||ctx.state!=="running")return;const cfg={tick:[1250,.025,.11,[2100,3750]],coin:[3100,.095,.15,[2850,4800,6970]],knob:[710,.09,.13,[480,1050]],drop:[320,.12,.19,[230,510]]}[kind],t=ctx.currentTime+Math.max(0,time),env=ctx.createGain(),filter=ctx.createBiquadFilter(),noise=ctx.createBufferSource();noise.buffer=soundBuffer;filter.type="bandpass";filter.frequency.value=cfg[0];filter.Q.value=1.1;env.gain.setValueAtTime(cfg[2]*gain,t);env.gain.exponentialRampToValueAtTime(.0001,t+cfg[1]);noise.connect(filter).connect(env).connect(ctx.destination);noise.start(t);noise.stop(t+cfg[1]);for(const freq of cfg[3]){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=freq*(.96+Math.random()*.08);g.gain.setValueAtTime(cfg[2]*gain*.27,t);g.gain.exponentialRampToValueAtTime(.0001,t+cfg[1]*1.3);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+cfg[1]*1.4)}}catch{}}
 function wheelSound(seconds){let t=0;while(t<seconds-.07){let f=t/seconds;impact(t,"tick",.55+.45*(1-f));t+=.045+.23*f*f*f}impact(seconds,"knob",.7)}
-function coinSound(){impact(0,"coin");impact(.12,"coin",.7);impact(.26,"coin",.35)}
-function mechanismSound(){for(let i=0;i<7;i++)impact(.055+i*.10,"knob",.62);impact(.72,"tick")}
-function ballSound(){impact(.08,"drop",.65);impact(.27,"drop");impact(.48,"drop",.48)}
+// A recorded-style Foley mix: metal coin, crank ratchet and overlapping capsule drop.
+let machineAudio=null;
+function prepareMachineSound(){try{if(!machineAudio){machineAudio=new Audio("./memory-machine.wav?v=15");machineAudio.preload="auto";machineAudio.load()}}catch{}}
+function stopMachineSound(){try{if(machineAudio){machineAudio.pause();machineAudio.currentTime=0}}catch{}}
+function playMachineSound(){try{prepareMachineSound();stopMachineSound();return machineAudio?.play()?.catch(()=>{})||Promise.resolve()}catch{return Promise.resolve()}}
 const blank=()=>({me:null,partner:null,entries:[],incoming:[],pending:false});
 const state={snapshot:blank(),session:null,demo:false,loaded:false,signup:false,tab:"today",range:7,indicator:"wellbeing",memories:[],revision:null,events:[],pair:null,selected:day(),month:new Date(new Date().getFullYear(),new Date().getMonth(),1),page:0,busy:false,rolling:false,previous:null,modal:null,profileColor:palette[0],generation:0};
 let refreshPromise=null, dataPromise=null, renewPromise=null, swRegistration=null, socket=null, socketPair=null, heartbeat=null, toastTimer=null;
@@ -64,7 +66,7 @@ const rpc=(n,b={})=>request("rest/v1/rpc/"+n,b);
 const push=(action,body={})=>request("functions/v1/entredos-push",{action,...body});
 function notifyCreated(item){if(typeof item!=="string")return;push("activity_send",{item}).catch(()=>{/* The durable server queue retries automatically. */})}
 function disconnect(){if(socket){socket.onclose=null;socket.close();socket=null}clearInterval(heartbeat);socketPair=null}
-function reset(){state.generation++;disconnect();persist(null);Object.assign(state,{snapshot:blank(),demo:false,memories:[],events:[],revision:null,pair:null,modal:null,tab:"today",rolling:false,page:0,previous:null,busy:false,profileColor:palette[0],connectionError:false,wheelPreview:null,demoWheel:null});overlay.innerHTML="";document.body.style.overflow="";refreshPromise=null;dataPromise=null}
+function reset(){stopMachineSound();state.generation++;disconnect();persist(null);Object.assign(state,{snapshot:blank(),demo:false,memories:[],events:[],revision:null,pair:null,modal:null,tab:"today",rolling:false,page:0,previous:null,busy:false,profileColor:palette[0],connectionError:false,wheelPreview:null,demoWheel:null});overlay.innerHTML="";document.body.style.overflow="";refreshPromise=null;dataPromise=null}
 async function refresh(force=false){if(state.demo||!state.session)return;if(refreshPromise){if(!force)return refreshPromise;try{await refreshPromise}catch{}if(refreshPromise)return refresh(true)}const g=state.generation;
  refreshPromise=(async()=>{const s=await rpc("ed_snapshot");if(s.partner){try{s.wheel=await rpc("an_wheel_custom_state")}catch{s.wheel=null}}if(g!==state.generation)return;
  const old=state.snapshot; if(old.partner?.id!==s.partner?.id||old.me?.id!==s.me?.id){state.memories=[];state.revision=null;state.events=[];state.pair=null;disconnect();if(state.modal&&old.partner?.id!==s.partner?.id&&["question","event","memory","addmemory","wheel","wheelOption"].includes(state.modal.type)){closeSheet();toast("Vuestra conexión ha cambiado.")}}
@@ -205,7 +207,7 @@ async function busy(fn){if(state.busy)return;state.busy=true;const el=overlay.qu
 function pickColor(value){if(!/^[a-f0-9]{6}$/i.test(value))return;value=value.toUpperCase();const d=state.modal?.type==="settings"?state.modal:null;if(d)d.color=value;else state.profileColor=value;const scope=d?overlay:root;scope.querySelectorAll(".swatch").forEach(b=>{const sel=b.dataset.color===value;b.classList.toggle("selected",sel);b.textContent=sel?"✓":"";b.setAttribute("aria-pressed",sel)});const input=scope.querySelector("#othercolor");if(input)input.value=color(value);const h=scope.querySelector(".heart");if(h)h.outerHTML=heart(d?64:130,value,state.snapshot.partner?.color||palette[1])}
 function keepScroll(fn){const y=overlay.querySelector(".sheet")?.scrollTop||0;fn();const sh=overlay.querySelector(".sheet");if(sh)sh.scrollTop=y}
 function startDemo(){reset();state.demo=true;const a={id:id(),name:"Tú",color:palette[0]},b={id:id(),name:"Alex",color:palette[1]},entries=[];for(let n=-13;n<0;n++)for(const [p,o] of [[a,0],[b,2]]){let score=6+(Math.abs(n)+o)%4;const scores=Object.fromEntries(questions.map(([k])=>[k,k==="stress"?11-score:score]));entries.push({id:id(),owner:p.id,day:shift(n),scores,personalNote:"Un día bastante tranquilo.",coupleNote:"Me ha gustado hablar contigo."})}state.snapshot={...blank(),me:a,partner:b,entries};render()}
-async function switchTab(tab){if(!["today","trends","memories","calendar"].includes(tab))return;state.tab=tab;state.rolling=false;render();window.scrollTo(0,0);if(tab!=="calendar")disconnect();try{if(tab==="memories")await refreshMemories();if(tab==="calendar")await refreshCalendar()}catch(e){toast(e.message)}}
+async function switchTab(tab){if(!["today","trends","memories","calendar"].includes(tab))return;stopMachineSound();state.tab=tab;state.rolling=false;render();window.scrollTo(0,0);if(tab!=="calendar")disconnect();try{if(tab==="memories")await refreshMemories();if(tab==="calendar")await refreshCalendar()}catch(e){toast(e.message)}}
 function sortDateInput(){const f=document.querySelector("#eventForm");if(!f)return;const yes=f.elements.all_day.checked;document.querySelector("#timedFields").hidden=yes;document.querySelector("#allDayFields").hidden=!yes}
 function base64bytes(s){const normalized=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(normalized.padEnd(Math.ceil(normalized.length/4)*4,"=")),c=>c.charCodeAt(0))}
 function pushSupported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
@@ -224,7 +226,30 @@ async function enablePush(){
 async function disablePush(silent=false){if(!pushSupported())return;try{const reg=await registration(),sub=await reg.pushManager.getSubscription();if(sub){try{if(state.session)await rpc("ed_push_unsubscribe",{p_endpoint:sub.endpoint})}finally{await sub.unsubscribe()}}if(!silent){toast("Avisos desactivados.");await updatePushStatus()}}catch(e){if(!silent)throw e}}
 async function signOut(){if(state.session){await disablePush(true);try{await request("auth/v1/logout",{})}catch{}}reset();render()}
 async function compress(file){if(!file||!file.type.startsWith("image/")||file.size>40*1024*1024)throw Error("Selecciona una imagen de menos de 40 MB.");const u=URL.createObjectURL(file);let image=new Image();try{image.src=u;await image.decode();const encode=async(max,limit)=>{for(let size=max;size>100;size=Math.floor(size*.7)){const factor=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(image.naturalWidth*factor));c.height=Math.max(1,Math.round(image.naturalHeight*factor));const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,c.width,c.height);for(const q of [.83,.65,.45,.3]){const data=c.toDataURL("image/jpeg",q);const b64=data.split(",")[1];if(b64.length*3/4<=limit)return {data,b64}}}throw Error("No se ha podido preparar la imagen.")};return {photo:await encode(1440,600000),thumb:await encode(180,16000)}}finally{URL.revokeObjectURL(u)}}
-async function draw(){if(state.rolling||!state.memories.length)return;unlockSound();const m=state.memories[Math.floor(Math.random()*state.memories.length)];state.rolling=true;state.page=Math.floor(state.memories.findIndex(x=>x.id===m.id)/10);render();const generation=state.generation;const box=document.querySelector(".machinebox");if(!box)return;const active=()=>generation===state.generation&&state.tab==="memories"&&state.rolling;const sleep=t=>new Promise(r=>setTimeout(r,t));coinSound();if(!matchMedia("(prefers-reduced-motion: reduce)").matches){box.insertAdjacentHTML("beforeend",'<div class="coin">♥</div>');await sleep(450);if(!active())return;mechanismSound();box.querySelector("#machineKnob")?.classList.add("knob-rotating");box.querySelectorAll(".machinecap").forEach(b=>b.classList.add("shaking"));await sleep(800);if(!active())return;const el=[...box.querySelectorAll(".machinecap")].find(b=>b.dataset.id===m.id);if(el)el.style.visibility="hidden";ballSound();box.insertAdjacentHTML("beforeend",`<div class="machine-drop">${capsule(m)}</div>`);await sleep(920);if(!active())return}else{mechanismSound();ballSound()}state.rolling=false;render();memoryDetail(m)}
+async function draw(){
+ if(state.rolling||!state.memories.length)return;
+ const m=state.memories[Math.floor(Math.random()*state.memories.length)];
+ state.rolling=true;state.page=Math.floor(state.memories.findIndex(x=>x.id===m.id)/10);
+ // Start playback inside the tap, before any await, for Safari/iOS.
+ const playback=playMachineSound();render();
+ const generation=state.generation,box=document.querySelector(".machinebox");
+ const active=()=>generation===state.generation&&state.tab==="memories"&&state.rolling&&box?.isConnected;
+ const sleep=t=>new Promise(r=>setTimeout(r,t));
+ if(!active()){stopMachineSound();state.rolling=false;return}
+ // Give the cached audio a short window to begin, but never block the animation on sound.
+ await Promise.race([playback,sleep(180)]);if(!active())return;
+ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  box.insertAdjacentHTML("beforeend",'<div class="coin">♥</div>');await sleep(450);if(!active())return;
+  const knob=box.querySelector("#machineKnob");if(knob){knob.style.animationDuration="1.25s";knob.classList.add("knob-rotating")}
+  box.querySelectorAll(".machinecap").forEach(b=>b.classList.add("shaking"));
+  await sleep(1000);if(!active())return;
+  const el=[...box.querySelectorAll(".machinecap")].find(b=>b.dataset.id===m.id);if(el)el.style.visibility="hidden";
+  box.insertAdjacentHTML("beforeend",`<div class="machine-drop">${capsule(m)}</div>`);
+  await sleep(1000);if(!active())return;
+ }
+ state.rolling=false;render();memoryDetail(m)
+}
+
 document.addEventListener("input",e=>{const t=e.target,d=state.modal;if(t.id==="qnote"&&d?.type==="question"){d[d.stage?"couple":"personal"]=t.value}if(t.id==="wheelEmoji"){const p=document.querySelector("#wheelEmojiPreview");if(p)p.textContent=t.value||"✨"}if(t.id==="othercolor")pickColor(t.value.slice(1));if(t.id==="consent"&&d?.type==="question"){d.consent=t.checked;const save=overlay.querySelector('[data-action="saveQuestion"]');if(save)save.disabled=!!state.snapshot.partner&&!d.consent||!questions.every(([k])=>d.scores[k]!=null)}});
 document.addEventListener("change",async e=>{const t=e.target;if(t.name==="all_day")sortDateInput();if(t.name==="start"&&t.form?.id==="eventForm"&&t.value){const end=t.form.elements.end;if(!end.value||new Date(end.value)<=new Date(t.value))end.value=localDateTime(new Date(new Date(t.value).getTime()+3600000));t.form.elements.date.value=t.value.slice(0,10)}if(t.id==="photoFile"){const d=state.modal;if(d?.type!=="addmemory")return;const form=t.form,submit=form.querySelector('button[type="submit"]');submit.disabled=true;d.upload=null;try{const u=await compress(t.files[0]);if(state.modal!==d)return;d.upload=u;document.querySelector("#photoPick").querySelector("span,img")?.remove();document.querySelector("#photoPick").insertAdjacentHTML("afterbegin",`<img alt="Foto elegida" src="${u.photo.data}">`);submit.disabled=false;form.querySelector("[data-error]").textContent=""}catch(err){errorText(err)}}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=new FormData(f),get=k=>String(v.get(k)||"");busy(async()=>{
@@ -283,6 +308,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-action]");
  if(a==="deleteMemory"){if(!confirm("¿Eliminar este recuerdo de la máquina compartida?"))return;busy(async()=>{const mid=state.modal.id;if(!state.demo)await rpc("ed_memory_delete",{p_id:mid});state.memories=state.memories.filter(m=>m.id!==mid);state.revision=null;state.page=Math.min(state.page,Math.max(0,Math.ceil(state.memories.length/10)-1));closeSheet()});return}
 });
 async function boot(){
+ prepareMachineSound();
  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").then(()=>navigator.serviceWorker.ready).then(r=>swRegistration=r).catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(state.snapshot.me){if(state.modal&&!state.busy)closeSheet();if(!state.busy)switchTab(e.data?.tab||"today")}})}
  try{state.session=JSON.parse(localStorage.getItem("anous.session.v1")||"null")}catch{}
  state.loaded=true;

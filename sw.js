@@ -1,5 +1,5 @@
-const CACHE="anous-shell-v14";
-const shell=["./","./index.html","./style.css?v=14","./app.js?v=14","./manifest.webmanifest","./icon.png"];
+const CACHE="anous-shell-v15";
+const shell=["./","./index.html","./style.css?v=15","./app.js?v=15","./manifest.webmanifest","./icon.png","./memory-machine.wav?v=15"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("anous-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
@@ -7,6 +7,20 @@ self.addEventListener("fetch",event=>{
  if(event.request.method!=="GET"||u.origin!==self.location.origin||!u.pathname.startsWith(new URL("./",self.location.href).pathname))return;
  if(event.request.mode==="navigate"){
   event.respondWith(fetch(event.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put("./",copy))}return r}).catch(()=>caches.match("./")));return;
+ }
+ // Safari requests byte ranges for local audio playback, even when it is cached.
+ if(u.href===new URL("./memory-machine.wav?v=15",self.location.href).href){
+  event.respondWith((async()=>{
+   const saved=await caches.match(new URL("./memory-machine.wav?v=15",self.location.href).href);
+   if(!saved)return fetch(event.request);
+   const range=event.request.headers.get("Range");if(!range)return saved;
+   const bytes=await saved.arrayBuffer(),size=bytes.byteLength,m=/^bytes=(\d*)-(\d*)$/.exec(range);
+   if(!m||(!m[1]&&!m[2]))return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+size}});
+   const start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+   const end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+   if(start>=size||start>end)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+size}});
+   return new Response(bytes.slice(start,end+1),{status:206,headers:{"Content-Type":"audio/wav","Accept-Ranges":"bytes","Content-Range":`bytes ${start}-${end}/${size}`,"Content-Length":String(end-start+1)}});
+  })());return;
  }
  if(shell.some(x=>new URL(x,self.location.href).href===u.href))event.respondWith(caches.match(event.request).then(c=>c||fetch(event.request)));
 });
