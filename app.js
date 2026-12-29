@@ -19,7 +19,7 @@ function impact(time,kind="tick",gain=1){try{const ctx=soundContext;if(!ctx||ctx
 function wheelSound(seconds){let t=0;while(t<seconds-.07){let f=t/seconds;impact(t,"tick",.55+.45*(1-f));t+=.045+.23*f*f*f}impact(seconds,"knob",.7)}
 // A recorded-style Foley mix: metal coin, crank ratchet and overlapping capsule drop.
 let machineAudio=null;
-function prepareMachineSound(){try{if(!machineAudio){machineAudio=new Audio("./memory-machine.wav?v=15");machineAudio.preload="auto";machineAudio.load()}}catch{}}
+function prepareMachineSound(){try{if(!machineAudio){machineAudio=new Audio("./memory-machine.wav?v=16");machineAudio.preload="auto";machineAudio.load()}}catch{}}
 function stopMachineSound(){try{if(machineAudio){machineAudio.pause();machineAudio.currentTime=0}}catch{}}
 function playMachineSound(){try{prepareMachineSound();stopMachineSound();return machineAudio?.play()?.catch(()=>{})||Promise.resolve()}catch{return Promise.resolve()}}
 const blank=()=>({me:null,partner:null,entries:[],incoming:[],pending:false});
