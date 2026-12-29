@@ -1,5 +1,5 @@
-const CACHE="anous-shell-v16";
-const shell=["./","./index.html","./style.css?v=16","./app.js?v=16","./manifest.webmanifest","./icon.png","./memory-machine.wav?v=16"];
+const CACHE="anous-shell-v17";
+const shell=["./","./index.html","./style.css?v=17","./app.js?v=17","./manifest.webmanifest","./icon.png","./memory-machine.wav?v=17"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("anous-shell-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
@@ -9,9 +9,9 @@ self.addEventListener("fetch",event=>{
   event.respondWith(fetch(event.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put("./",copy))}return r}).catch(()=>caches.match("./")));return;
  }
  // Safari requests byte ranges for local audio playback, even when it is cached.
- if(u.href===new URL("./memory-machine.wav?v=16",self.location.href).href){
+ if(u.href===new URL("./memory-machine.wav?v=17",self.location.href).href){
   event.respondWith((async()=>{
-   const saved=await caches.match(new URL("./memory-machine.wav?v=16",self.location.href).href);
+   const saved=await caches.match(new URL("./memory-machine.wav?v=17",self.location.href).href);
    if(!saved)return fetch(event.request);
    const range=event.request.headers.get("Range");if(!range)return saved;
    const bytes=await saved.arrayBuffer(),size=bytes.byteLength,m=/^bytes=(\d*)-(\d*)$/.exec(range);
